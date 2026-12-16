@@ -10,6 +10,7 @@
   <img src="https://img.shields.io/badge/Platform-Linux_%7C_macOS_%7C_Windows-lightgrey?style=flat-square" alt="Platforms" />
   <img src="https://img.shields.io/badge/Panel-Pelican_%26_Pterodactyl-007acc?style=flat-square" alt="Pelican & Pterodactyl Ready" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=flat-square" alt="Apache 2.0" /></a>
+  <a href="https://discord.gg/hMpK3QpXKn"><img src="https://img.shields.io/badge/Discord-Join_the_Suite-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord" /></a>
 </p>
 
 <p>
@@ -169,6 +170,8 @@ CMD ["./gate"]
 | [`gate-skinschanger`](https://github.com/andreisugu/gate-skinschanger) | Resilient multi-provider & Mineskin URL skin switcher with live backend refresh | `Go 1.26` |
 | [`gate-smartlimbo`](https://github.com/andreisugu/gate-smartlimbo) | Limbo failover, protected sandbox & batched backend auto-reconnect queues | `Go 1.26` |
 | **[`gate-plugin-builder`](https://github.com/andreisugu/gate-plugin-builder)** *(this repo)* | Zero-config static Gate bundler (`build.sh`) + Pelican / Pterodactyl egg | `Shell` |
+
+**Questions or setup help?** Join the shared Discord for the whole Gate extensions suite: **[discord.gg/hMpK3QpXKn](https://discord.gg/hMpK3QpXKn)**
 
 ---
 
