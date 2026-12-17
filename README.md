@@ -41,8 +41,8 @@ Create `plugins.txt` next to `build.sh`:
 
 ```text
 # Gate Extensions Suite
-# Pinned to a release tag: the same revision every build.
-github.com/andreisugu/stonyperms-gate@v0.3.0
+# Pinned to a revision: the same build every time.
+github.com/andreisugu/stonyperms-gate@97e6162
 github.com/andreisugu/gate-bettertab@v0.2.0
 
 # Unpinned: these have no release tag yet, so each build resolves @latest.
@@ -80,7 +80,7 @@ a branch such as `@main`, or `@latest`. See
 | **Subdirectory** | `./plugins/my-custom-plugin` | Bundles subdirectory module directly into `gate.go` |
 | **Go Module Path** | `github.com/andreisugu/gate-discord4gate` | Fetches module via `go get` |
 | **HTTPS / SSH Git URL** | `https://github.com/andreisugu/gate-hybridforwarding.git` | Normalizes `.git` / SSH form into Go module path |
-| **Pinned Tag / Branch** | `github.com/andreisugu/stonyperms-gate@v0.3.0` | Fetches that exact revision; a branch name floats |
+| **Pinned Tag / Commit** | `github.com/andreisugu/stonyperms-gate@97e6162` | Fetches that exact revision; a branch name floats |
 
 Pin with a release tag, not a branch. `@main` resolves to whatever `main` is at build
 time, so the same `plugins.txt` can produce two different permission systems a week
@@ -88,6 +88,11 @@ apart, and older output cannot be reproduced from the file that made it. A tag n
 one revision forever; a commit id (`@a1b2c3d`) does too. `build.sh` prints the
 revision it resolved for every plugin and warns — without failing — about any entry
 that floats: no version, a branch, or `@latest`.
+
+`stonyperms-gate` is pinned by commit because its only tag, `v0.3.0`, was cut under the
+repository's former name and still declares the old module path, so `@v0.3.0` fails to
+resolve under the new one. Swap the commit id for `@v0.4.0` — or whatever the next tag
+is called — as soon as it is cut.
 
 ---
 
@@ -100,7 +105,7 @@ Import the bundled [`egg-gate.json`](egg-gate.json) into Pelican or Pterodactyl:
 
 ```bash
 SERVER_BINARY="gate" \
-GATE_PLUGINS="github.com/andreisugu/stonyperms-gate@v0.3.0, github.com/andreisugu/gate-bettertab@v0.2.0, github.com/andreisugu/gate-simplewhitelist" \
+GATE_PLUGINS="github.com/andreisugu/stonyperms-gate@97e6162, github.com/andreisugu/gate-bettertab@v0.2.0, github.com/andreisugu/gate-simplewhitelist" \
 LOW_RAM=1 ./build.sh --low-ram
 ```
 
