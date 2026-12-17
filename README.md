@@ -42,7 +42,7 @@ Create `plugins.txt` next to `build.sh`:
 ```text
 # Gate Extensions Suite
 # Pinned to a release tag: the same revision every build.
-github.com/andreisugu/gate-stonyperms@v0.3.0
+github.com/andreisugu/stonyperms-gate@v0.3.0
 github.com/andreisugu/gate-bettertab@v0.2.0
 
 # Unpinned: these have no release tag yet, so each build resolves @latest.
@@ -66,7 +66,7 @@ a branch such as `@main`, or `@latest`. See
 
 ### 2. Pass Plugins via CLI Flags or Cross-Compile
 ```bash
-./build.sh -p "../gate-stonyperms, github.com/andreisugu/gate-bettertab@v0.2.0"
+./build.sh -p "../stonyperms-gate, github.com/andreisugu/gate-bettertab@v0.2.0"
 ./build.sh --target linux/arm64 -o gate-arm64
 ```
 
@@ -80,7 +80,7 @@ a branch such as `@main`, or `@latest`. See
 | **Subdirectory** | `./plugins/my-custom-plugin` | Bundles subdirectory module directly into `gate.go` |
 | **Go Module Path** | `github.com/andreisugu/gate-discord4gate` | Fetches module via `go get` |
 | **HTTPS / SSH Git URL** | `https://github.com/andreisugu/gate-hybridforwarding.git` | Normalizes `.git` / SSH form into Go module path |
-| **Pinned Tag / Branch** | `github.com/andreisugu/gate-stonyperms@v0.3.0` | Fetches that exact revision; a branch name floats |
+| **Pinned Tag / Branch** | `github.com/andreisugu/stonyperms-gate@v0.3.0` | Fetches that exact revision; a branch name floats |
 
 Pin with a release tag, not a branch. `@main` resolves to whatever `main` is at build
 time, so the same `plugins.txt` can produce two different permission systems a week
@@ -100,7 +100,7 @@ Import the bundled [`egg-gate.json`](egg-gate.json) into Pelican or Pterodactyl:
 
 ```bash
 SERVER_BINARY="gate" \
-GATE_PLUGINS="github.com/andreisugu/gate-stonyperms@v0.3.0, github.com/andreisugu/gate-bettertab@v0.2.0, github.com/andreisugu/gate-simplewhitelist" \
+GATE_PLUGINS="github.com/andreisugu/stonyperms-gate@v0.3.0, github.com/andreisugu/gate-bettertab@v0.2.0, github.com/andreisugu/gate-simplewhitelist" \
 LOW_RAM=1 ./build.sh --low-ram
 ```
 
@@ -180,7 +180,7 @@ CMD ["./gate"]
 
 | Project | Role | Stack |
 | :--- | :--- | :--- |
-| [`gate-stonyperms`](https://github.com/andreisugu/gate-stonyperms) | LuckPerms-style permissions: contexts, tracks, weights, inheritance & wildcards, plus a scoped read/write HTTP + SSE API for cross-server sync | `Go 1.26` |
+| [`stonyperms-gate`](https://github.com/andreisugu/stonyperms-gate) | LuckPerms-style permissions: contexts, tracks, weights, inheritance & wildcards, plus a scoped read/write HTTP + SSE API for cross-server sync | `Go 1.26` |
 | [`stonyperms-java`](https://github.com/andreisugu/stonyperms-java) | Paper & Fabric backend adapters, live SSE, `/stonyperms` commands (`/sp` in standalone mode), Vault & PlaceholderAPI on Paper | `Java 25` |
 | [`gate-bettertab`](https://github.com/andreisugu/gate-bettertab) | Animated RGB / MiniMessage TAB lists, server groups, weights & placeholders | `Go 1.26` |
 | [`gate-discord4gate`](https://github.com/andreisugu/gate-discord4gate) | Bidirectional Discord <> Minecraft chat, slash commands & webhook avatars | `Go 1.26` |
