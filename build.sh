@@ -323,6 +323,7 @@ REGISTRATIONS=()
 REPLACES=()
 REMOTE_FETCHES=()
 SUMMARY_ENTRIES=()
+UNPINNED_ENTRIES=()
 SEEN_MODULES=()
 SEEN_PATHS=()
 
@@ -390,7 +391,7 @@ for RAW_ITEM in "${RAW_PLUGINS[@]}"; do
             MOD_PATH=$(head -n 1 "$ABS_PATH/go.mod" | awk '{print $2}')
         else
             if [[ "$ABS_PATH" == "$SCRIPT_DIR/"* ]]; then
-                REL_PATH="${ABS_PATH#$SCRIPT_DIR/}"
+                REL_PATH="${ABS_PATH#"$SCRIPT_DIR"/}"
             else
                 REL_PATH="$(basename "$ABS_PATH")"
             fi
@@ -419,17 +420,29 @@ for RAW_ITEM in "${RAW_PLUGINS[@]}"; do
 
         IMPORTS+=("${ALIAS} \"${MOD_PATH}\"")
         REGISTRATIONS+=("${ALIAS}.${PLUGIN_VAR}")
-        SUMMARY_ENTRIES+=("  ${GREEN}➕ [Local]${RESET}  ${BOLD}${NAME}${RESET}\n      ${DIM}Path:${RESET}   ${ABS_PATH}\n      ${DIM}Module:${RESET} ${MOD_PATH}\n      ${DIM}Symbol:${RESET} ${PLUGIN_VAR}")
+        SUMMARY_ENTRIES+=("  ${GREEN}➕ [Local]${RESET}  ${BOLD}${NAME}${RESET}\n      ${DIM}Path:${RESET}   ${ABS_PATH}\n      ${DIM}Module:${RESET} ${MOD_PATH}\n      ${DIM}Pin:${RESET}    local working copy\n      ${DIM}Symbol:${RESET} ${PLUGIN_VAR}")
 
     # 2. Check if ITEM is a Remote Go Module or Git URL (https://..., git@..., github.com/...)
     else
         NORMALIZED="$(normalize_git_url "$ITEM")"
         PKG_MOD="$NORMALIZED"
         PKG_VER="latest"
+        REQUESTED_VER=""
+        PKG_PINNED=false
 
         if [[ "$NORMALIZED" == *"@"* ]]; then
             PKG_MOD="${NORMALIZED%@*}"
             PKG_VER="${NORMALIZED#*@}"
+            REQUESTED_VER="$PKG_VER"
+        fi
+
+        # A release tag or a commit id names one revision forever. A branch name, a
+        # moving tag like 'nightly', and '@latest' all follow upstream, so none of
+        # them pin: two builds of the same line can bundle different code.
+        if [ -n "$REQUESTED_VER" ]; then
+            if [[ "$REQUESTED_VER" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+ ]] || [[ "$REQUESTED_VER" =~ ^[0-9a-f]{7,40}$ ]]; then
+                PKG_PINNED=true
+            fi
         fi
 
         if [[ "$PKG_MOD" =~ ^[a-zA-Z0-9.\_-]+\.[a-zA-Z]{2,}/.+ ]]; then
@@ -449,7 +462,22 @@ for RAW_ITEM in "${RAW_PLUGINS[@]}"; do
             REMOTE_FETCHES+=("$FETCH_TARGET")
             IMPORTS+=("${ALIAS} \"${MOD_PATH}\"")
             REGISTRATIONS+=("${ALIAS}.${PLUGIN_VAR}")
-            SUMMARY_ENTRIES+=("  ${CYAN}🌐 [Remote]${RESET} ${BOLD}${NAME}${RESET} ${DIM}(${PKG_VER})${RESET}\n      ${DIM}Module:${RESET} ${MOD_PATH}\n      ${DIM}Source:${RESET} ${ITEM}\n      ${DIM}Symbol:${RESET} ${PLUGIN_VAR}")
+
+            if [ "$PKG_PINNED" = true ]; then
+                PIN_LABEL="${GREEN}${PKG_VER}${RESET}"
+                PIN_LINE="      ${DIM}Pin:${RESET}    ${GREEN}${PKG_VER}${RESET}"
+            else
+                PIN_LABEL="${YELLOW}unpinned${RESET}"
+                if [ -n "$REQUESTED_VER" ]; then
+                    PIN_NOTE="'${REQUESTED_VER}' is a branch or moving ref, not a fixed revision"
+                else
+                    PIN_NOTE="none, resolves ${PKG_MOD}@latest at build time"
+                fi
+                PIN_LINE="      ${DIM}Pin:${RESET}    ${YELLOW}${PIN_NOTE}${RESET}"
+                UNPINNED_ENTRIES+=("${NAME} (${PKG_MOD}${REQUESTED_VER:+@}${REQUESTED_VER})")
+            fi
+
+            SUMMARY_ENTRIES+=("  ${CYAN}🌐 [Remote]${RESET} ${BOLD}${NAME}${RESET} (${PIN_LABEL})\n      ${DIM}Module:${RESET} ${MOD_PATH}\n${PIN_LINE}\n      ${DIM}Source:${RESET} ${ITEM}\n      ${DIM}Symbol:${RESET} ${PLUGIN_VAR}")
         else
             echo "${YELLOW}⚠️  Warning: Skipping unresolvable plugin source:${RESET} $ITEM"
         fi
@@ -464,6 +492,17 @@ else
     for entry in "${SUMMARY_ENTRIES[@]}"; do
         echo -e "$entry"
     done
+fi
+
+# Warn about plugins that float. This is never fatal: an unpinned list must keep building.
+if [ ${#UNPINNED_ENTRIES[@]} -gt 0 ]; then
+    echo ""
+    echo "${YELLOW}⚠️  ${#UNPINNED_ENTRIES[@]} plugin(s) not pinned to a revision:${RESET}"
+    for entry in "${UNPINNED_ENTRIES[@]}"; do
+        echo "    ${YELLOW}-${RESET} ${entry}"
+    done
+    echo "${DIM}    These resolve to whatever upstream is at build time, so two builds of the same"
+    echo "    plugin list can bundle different code. Append '<module>@<tag>' to pin one.${RESET}"
 fi
 
 # -----------------------------------------------------------------------------
@@ -660,7 +699,16 @@ fi
 
 chmod +x "$OUTPUT_BINARY"
 
-BINARY_SIZE=$(ls -lh "$OUTPUT_BINARY" 2>/dev/null | awk '{print $5}' || echo "N/A")
+BINARY_BYTES="$(wc -c < "$OUTPUT_BINARY" 2>/dev/null | tr -d '[:space:]' || echo "")"
+if [[ "$BINARY_BYTES" =~ ^[0-9]+$ ]]; then
+    BINARY_SIZE=$(awk -v bytes="$BINARY_BYTES" 'BEGIN {
+        if (bytes >= 1048576) printf "%.1f MiB", bytes / 1048576
+        else if (bytes >= 1024) printf "%.1f KiB", bytes / 1024
+        else printf "%d B", bytes
+    }')
+else
+    BINARY_SIZE="N/A"
+fi
 
 DISPLAY_PATH="$OUTPUT_BINARY"
 if [[ "$OUTPUT_BINARY" != /* ]]; then

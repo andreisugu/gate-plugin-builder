@@ -28,7 +28,7 @@
 ## ✨ Key Capabilities
 
 - **Universal Plugin Discovery:** Automatically resolves local plugins in `../gate-*`, `./plugins/*/`, `plugins.txt`, `-p` CLI flags, or `GATE_PLUGINS`.
-- **Remote & Pinned Modules:** Pulls Go module paths, HTTPS/SSH Git URLs, `@tag`, or `@branch` cleanly with deduplication.
+- **Remote & Pinned Modules:** Pulls Go module paths, HTTPS/SSH Git URLs, `@tag`, or `@branch` cleanly with deduplication, and reports the revision it resolved for each plugin — warning when one floats rather than pins.
 - **Pelican / Pterodactyl Native (`egg-gate.json`):** Ships a ready-to-import [`egg-gate.json`](egg-gate.json) supporting both prebuilt Gate downloads and on-panel source compilation from `GATE_PLUGINS`.
 - **Pure Static Cross-Compiled Binaries:** Builds `CGO_ENABLED=0 -ldflags="-s -w"` binaries for Linux AMD64/ARM64, macOS Apple Silicon/Intel, and Windows.
 
@@ -41,12 +41,16 @@ Create `plugins.txt` next to `build.sh`:
 
 ```text
 # Gate Extensions Suite
+# Pinned to a release tag: the same revision every build.
+github.com/andreisugu/gate-stonyperms@v0.3.0
+github.com/andreisugu/gate-bettertab@v0.2.0
+
+# Unpinned: these have no release tag yet, so each build resolves @latest.
+# Add '@vX.Y.Z' once a tag exists to make the build reproducible.
 github.com/andreisugu/gate-simplewhitelist
 github.com/andreisugu/gate-hybridforwarding
-github.com/andreisugu/gate-bettertab
 github.com/andreisugu/gate-smartlimbo
 github.com/andreisugu/gate-discord4gate
-github.com/andreisugu/gate-stonyperms
 github.com/andreisugu/gate-skinschanger
 ```
 
@@ -55,9 +59,14 @@ Then run:
 chmod +x ./build.sh && ./build.sh
 ```
 
+Entries ending in `@<tag>` are pinned. `build.sh` prints the revision it resolved for
+every plugin and warns — without failing — about each entry that floats: no version,
+a branch such as `@main`, or `@latest`. See
+[Plugin Input Formats](#-plugin-input-formats).
+
 ### 2. Pass Plugins via CLI Flags or Cross-Compile
 ```bash
-./build.sh -p "../gate-stonyperms, github.com/andreisugu/gate-bettertab@main"
+./build.sh -p "../gate-stonyperms, github.com/andreisugu/gate-bettertab@v0.2.0"
 ./build.sh --target linux/arm64 -o gate-arm64
 ```
 
@@ -71,7 +80,14 @@ chmod +x ./build.sh && ./build.sh
 | **Subdirectory** | `./plugins/my-custom-plugin` | Bundles subdirectory module directly into `gate.go` |
 | **Go Module Path** | `github.com/andreisugu/gate-discord4gate` | Fetches module via `go get` |
 | **HTTPS / SSH Git URL** | `https://github.com/andreisugu/gate-hybridforwarding.git` | Normalizes `.git` / SSH form into Go module path |
-| **Pinned Tag / Branch** | `github.com/andreisugu/gate-stonyperms@main` | Resolves pinned version, tag, or branch |
+| **Pinned Tag / Branch** | `github.com/andreisugu/gate-stonyperms@v0.3.0` | Fetches that exact revision; a branch name floats |
+
+Pin with a release tag, not a branch. `@main` resolves to whatever `main` is at build
+time, so the same `plugins.txt` can produce two different permission systems a week
+apart, and older output cannot be reproduced from the file that made it. A tag names
+one revision forever; a commit id (`@a1b2c3d`) does too. `build.sh` prints the
+revision it resolved for every plugin and warns — without failing — about any entry
+that floats: no version, a branch, or `@latest`.
 
 ---
 
@@ -84,9 +100,12 @@ Import the bundled [`egg-gate.json`](egg-gate.json) into Pelican or Pterodactyl:
 
 ```bash
 SERVER_BINARY="gate" \
-GATE_PLUGINS="github.com/andreisugu/gate-simplewhitelist, github.com/andreisugu/gate-bettertab, github.com/andreisugu/gate-stonyperms" \
+GATE_PLUGINS="github.com/andreisugu/gate-stonyperms@v0.3.0, github.com/andreisugu/gate-bettertab@v0.2.0, github.com/andreisugu/gate-simplewhitelist" \
 LOW_RAM=1 ./build.sh --low-ram
 ```
+
+`gate-simplewhitelist` has no release tag yet, so it floats on `@latest`; pin it the
+same way once it is tagged.
 
 ---
 
@@ -161,8 +180,8 @@ CMD ["./gate"]
 
 | Project | Role | Stack |
 | :--- | :--- | :--- |
-| [`gate-stonyperms`](https://github.com/andreisugu/gate-stonyperms) | LuckPerms-style permissions, contexts, tracks & v0.2 R/W HTTP + SSE API | `Go 1.26` |
-| [`stonyperms-bridge`](https://github.com/andreisugu/stonyperms-bridge) | Paper & Fabric permission adapters, live SSE, `/spb` commands, Vault & PAPI | `Java 25` |
+| [`gate-stonyperms`](https://github.com/andreisugu/gate-stonyperms) | LuckPerms-style permissions: contexts, tracks, weights, inheritance & wildcards, plus a scoped read/write HTTP + SSE API for cross-server sync | `Go 1.26` |
+| [`stonyperms-java`](https://github.com/andreisugu/stonyperms-java) | Paper & Fabric backend adapters, live SSE, `/stonyperms` commands (`/sp` in standalone mode), Vault & PlaceholderAPI on Paper | `Java 25` |
 | [`gate-bettertab`](https://github.com/andreisugu/gate-bettertab) | Animated RGB / MiniMessage TAB lists, server groups, weights & placeholders | `Go 1.26` |
 | [`gate-discord4gate`](https://github.com/andreisugu/gate-discord4gate) | Bidirectional Discord <> Minecraft chat, slash commands & webhook avatars | `Go 1.26` |
 | [`gate-hybridforwarding`](https://github.com/andreisugu/gate-hybridforwarding) | Per-backend Velocity Modern, Legacy BungeeCord, BungeeGuard & None forwarding | `Go 1.26` |
